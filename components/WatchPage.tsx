@@ -23,7 +23,7 @@ import SourceAvailabilityList from './SourceAvailability';
 import {availabilityLabels,type SourceAvailability} from '../lib/source-availability';
 import type {Subject} from '../lib/catalog';
 import type {Rule} from '../lib/web-core';
-import {knownEpisodeNumber,episodeLabel,episodeNumber,episodeNeighbors,visibleEpisodes,playbackUrls,type Episode,type EpisodeTarget,type Road} from '../lib/playback-client';
+import {knownEpisodeNumber,episodeLabel,episodeNumber,episodeNeighbors,visibleEpisodes,playbackUrls,sourceSpecialLabel,type Episode,type EpisodeTarget,type Road} from '../lib/playback-client';
 type Playback={subject:Subject;episode:string;url:string;sourceUrl:string;source?:string;position:number;mediaUrl?:string;mediaType?:'hls'|'video';preferDirect?:boolean;number?:number;ruleName?:string};
 type Props={sourceHealth?:SourceHealth;onStartupWait?:()=>void;danmakuSession?:DanmakuSession;danmakuPreferences?:DanmakuSettings;onDanmakuPreferences?:(settings:DanmakuSettings)=>void;danmakuSync?:string;sourceContext?:string;aliases?:string[];onAliases?:(names:string[])=>void;viewerKey?:string;progresses?:EpisodeProgresses;playResume?:boolean;onPlayResume?:(value:boolean)=>void;privatePlayback?:boolean;onPrivacy?:(value:boolean)=>void;dataSync?:ReactNode;player:Playback;mode:string;error:string;status:string;rules:Rule[];ruleIdx:number;query:string;busy:boolean;sourceError:string;results:{name:string;url:string}[];roads:Road[];road:number;episodes:{id:number;sort:number;name:string;name_cn?:string}[];checks:Record<string,SourceAvailability>;onCheckRefresh:()=>void;onCheckSelect:(index:number,check:SourceAvailability)=>void;onBack:()=>void;onRetry:()=>void;onCancel:()=>void;onReady:()=>void;onError:(s:string)=>void;onTime:(n:number,flush?:boolean,duration?:number,ended?:boolean)=>void;onRule:(n:number)=>void;onQuery:(s:string)=>void;onSearch:()=>void;onStopSource:()=>void;onResult:(url:string)=>void;onRoad:(n:number)=>void;onPlay:(e:Episode)=>void;onAuto:(n:number)=>void};
 export default function WatchPage(p:Props){
@@ -58,12 +58,14 @@ export default function WatchPage(p:Props){
  const urls=playbackUrls(p.player);
  const enabledRules=p.rules.filter(r=>r.enabled!==false);
  const foundCount=enabledRules.filter(r=>{const c=p.checks[r.name];return c?.state==='found'||c?.state==='playing'||c?.roads?.some(r=>r.episodes.length>0);}).length;
- const currentTitle=episodeNames.get(currentNumber??-1)||episodeLabel(p.player.episode,currentNumber);
+ const currentSpecial=sourceSpecialLabel(p.player.episode);
+ const currentLabel=currentSpecial||episodeLabel(p.player.episode,currentNumber);
+ const currentTitle=currentSpecial||episodeNames.get(currentNumber??-1)||currentLabel;
  const sourceTitle=p.mode==='video'&&p.player.source?p.results.find(result=>result.url===p.player.source)?.name:undefined;
  return <div className={'watch-page '+(!panel?'watch-theater':'')}>
   <header className="watch-header">
    <button className="watch-back" aria-label="返回番剧" title="返回番剧" onClick={p.onBack}><span className="watch-brand-mark" aria-hidden="true">07</span><span className="watch-brand-copy"><b>零柒番剧</b><small>放映室 / WATCH</small></span><ArrowLeft size={16}/></button>
-   <div className="watch-title">{p.privatePlayback&&<span className="private-playback-badge" role="status">隐身观看 · 不保存本站记录</span>}<h1>{p.player.subject.name_cn||p.player.subject.name}</h1><p>{episodeLabel(p.player.episode,currentNumber)} · {p.mode==='resolving'?'正在寻找播放线路':p.mode==='video'?'本站播放':'当前线路'}</p>{p.player.subject.id>0&&<BangumiRating subject={p.player.subject} compact/>}</div>
+   <div className="watch-title">{p.privatePlayback&&<span className="private-playback-badge" role="status">隐身观看 · 不保存本站记录</span>}<h1>{p.player.subject.name_cn||p.player.subject.name}</h1><p>{currentLabel} · {p.mode==='resolving'?'正在寻找播放线路':p.mode==='video'?'本站播放':'当前线路'}</p>{p.player.subject.id>0&&<BangumiRating subject={p.player.subject} compact/>}</div>
    <div className="watch-header-actions">{p.player.subject.id>0&&<ShareButton hash={subjectHash(p.player.subject.id)} label="分享番剧"/>}
     <button className="watch-next watch-previous" disabled={!previous||p.mode==='resolving'} onClick={()=>go(previous)}><ChevronLeft size={16}/><span>上一集</span></button>
     <button className="watch-next" disabled={!next||p.mode==='resolving'} onClick={()=>go(next)}>下一集 <ChevronRight size={16}/></button>
@@ -91,7 +93,7 @@ export default function WatchPage(p:Props){
     <Discussions key={p.viewerKey||'anonymous'} accountId={p.danmakuSession?.emailAccount?p.danmakuSession.owner:undefined} onAccountChange={p.danmakuSession?.refresh} subjectId={p.player.subject.id} episodeNumber={currentNumber} episodeId={p.episodes.find(e=>e.sort===currentNumber)?.id}/>
     {p.error&&<div className="watch-error" role="alert" data-source-url={p.player.sourceUrl}>{p.error}</div>}
     <div className="watch-now">
-     <span className="watch-episode-stamp">EP.<b>{currentNumber===undefined?'—':String(currentNumber).padStart(2,'0')}</b></span>
+     {!currentSpecial&&<span className="watch-episode-stamp">EP.<b>{currentNumber===undefined?'—':String(currentNumber).padStart(2,'0')}</b></span>}
      <div><h2>{currentTitle}</h2><p>{p.player.subject.name_cn||p.player.subject.name}{p.player.ruleName?' / '+p.player.ruleName:''}</p></div>
      <span className="watch-keyboard">快捷键可在播放设置中自定义</span>
     </div>
@@ -104,7 +106,15 @@ export default function WatchPage(p:Props){
     {p.roads.length>0&&<>
      <div className="watch-roads" aria-label="播放线路">{p.roads.map((r,i)=><button key={i} className={p.road===i?'active':''} aria-pressed={p.road===i} onClick={()=>p.onRoad(i)}>{r.name}</button>)}</div>
      <div className="episode-tools"><Search size={14} aria-hidden="true"/><input aria-label="筛选集数或标题" placeholder="找集数 / 标题" value={episodeQuery} onChange={e=>setEpisodeQuery(e.target.value)}/><button type="button" aria-label="切换分集排序" aria-pressed={descending} onClick={()=>setDescending(!descending)}>{descending?'倒序':'正序'}</button><span>{visible.length} / {line?.episodes.length||0}</span></div>
-     <div className="watch-episodes">{visible.map(({episode:e,number,index:i})=><button key={e.url+'-'+i} disabled={p.busy} title={e.name} aria-label={'播放第 '+number+' 集 '+e.name} className={e.url===p.player.sourceUrl?'active':''} aria-current={e.url===p.player.sourceUrl?'true':undefined} onClick={()=>p.onPlay({...e,number})}><span className="episode-number">{String(number).padStart(2,'0')}</span><span className="episode-name">{episodeNames.get(number)||(knownEpisodeNumber(e)!==undefined?'第 '+number+' 集':e.name)}{p.progresses?.[String(number)]&&<small className="episode-progress-label">{p.progresses[String(number)].completed?'已到结尾':Math.floor(p.progresses[String(number)].position/60)+':'+String(Math.floor(p.progresses[String(number)].position%60)).padStart(2,'0')}</small>}</span></button>)}</div>
+     <div className="watch-episodes">{visible.map(({episode:e,number,index:i})=>{
+      const special=sourceSpecialLabel(e.name),officialTitle=special?undefined:episodeNames.get(number);
+      const name=special||officialTitle||(knownEpisodeNumber(e)!==undefined?'第 '+number+' 集':e.name);
+      const label=special?'播放 '+special:'播放第 '+number+' 集 '+(officialTitle||e.name);
+      return <button key={e.url+'-'+i} disabled={p.busy} title={special||officialTitle||e.name} aria-label={label} className={e.url===p.player.sourceUrl?'active':''} aria-current={e.url===p.player.sourceUrl?'true':undefined} onClick={()=>p.onPlay({...e,number})}>
+       <span className="episode-number">{special?'—':String(number).padStart(2,'0')}</span>
+       <span className="episode-name">{name}{p.progresses?.[String(number)]&&<small className="episode-progress-label">{p.progresses[String(number)].completed?'已到结尾':Math.floor(p.progresses[String(number)].position/60)+':'+String(Math.floor(p.progresses[String(number)].position%60)).padStart(2,'0')}</small>}</span>
+      </button>;
+     })}</div>
      {!visible.length&&!missing.length&&<p className="watch-hint">没有匹配的剧集。<button onClick={()=>setEpisodeQuery('')}>清空筛选</button></p>}
      {missing.length>0&&<><p className="watch-hint">目录中的以下集数未在当前线路列出，可尝试跨源查找。</p><div className="watch-episodes" aria-label="当前线路缺少的目录剧集">{missing.map(({episode,number})=><button type="button" key={number} disabled={p.busy||p.mode==='resolving'} aria-label={'跨源寻找第 '+number+' 集 '+episode.name} onClick={()=>p.onAuto(number)}><span className="episode-number">{String(number).padStart(2,'0')}</span><span className="episode-name">{episode.name}<small className="episode-progress-label">跨源寻找</small></span></button>)}</div></>}
     </>}

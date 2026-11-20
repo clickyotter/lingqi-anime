@@ -42,7 +42,12 @@ export function alignEpisodeNumbers(roads:Road[],metadataNumbers:number[]){
 export function visibleEpisodes(episodes:Episode[],query='',descending=false,titles?:ReadonlyMap<number,string>){
  const term=query.normalize('NFKC').trim().toLowerCase(),numeric=/^\d+(?:\.\d+)?$/.test(term);
  return episodes.map((episode,index)=>({episode,number:episodeNumber(episode,index),index}))
-  .filter(item=>!term||(numeric?item.number===Number(term):(item.episode.name+' '+(titles?.get(item.number)||'')).normalize('NFKC').toLowerCase().includes(term)))
+  .filter(({episode,number})=>{
+   if(!term)return true;
+   if(numeric)return number===Number(term);
+   const officialTitle=sourceSpecialLabel(episode.name)?'':titles?.get(number)||'';
+   return (episode.name+' '+officialTitle).normalize('NFKC').toLowerCase().includes(term);
+  })
   .sort((a,b)=>(descending?b.number-a.number:a.number-b.number)||a.index-b.index);
 }
 export type EpisodeTarget={number:number;episode?:Episode};
@@ -63,12 +68,26 @@ export function playbackUrls(player:{url:string;mediaUrl?:string;preferDirect?:b
  return {url:direct?player.mediaUrl!:player.url,fallbackUrl:direct?player.url:player.mediaUrl};
 }
 
+const sourceEpisodePrefix=/^(?:(?:第\s*)?\d+(?:\.\d+)?\s*(?:[集话話回]|$)|(?:EP(?:ISODE)?|Chapter)\s*[.:-]?\s*\d+(?:\.\d+)?(?=$|\s|[:：-]))/i;
+const sourceEpisodeTitle=(name:string)=>name.replace(sourceEpisodePrefix,'').replace(/^[\s·:：-]+/,'');
+
+// A source's special label is display text, independent of its playback number.
+export function sourceSpecialLabel(name:string){
+ const label=name.trim();
+ const title=sourceEpisodeTitle(label.normalize('NFKC'));
+ const wrapped=title.match(/^(?:\[([^\]]+)\]|\(([^)]+)\)|【([^】]+)】)/);
+ const marker=(wrapped?.[1]??wrapped?.[2]??wrapped?.[3]??title).trim();
+ const latin=/^(?:OVA|OAD|SP)(?:$|[.:-]?\s*\d+(?:\.\d+)?(?:$|\s*[:·]))/i;
+ const chinese=/^(?:特[别別]篇|番外篇?)(?:\d+(?:\.\d+)?)?(?:$|[\s:·-])/;
+ return latin.test(marker)||chinese.test(marker)?label:undefined;
+}
+
 export function episodeLabel(name:string,number?:number){
  const normalized=name.normalize('NFKC').trim();
  if(number===undefined)return normalized;
  const prefix='第 '+number+' 集';
  // Explicit canonical numbers can differ from a source's local season index.
  if(knownEpisodeNumber({name:normalized})===undefined)return normalized?prefix+' · '+normalized:prefix;
- const rest=normalized.replace(/^(?:(?:第\s*)?\d+(?:\.\d+)?\s*(?:[集话話回]|$)|(?:EP(?:ISODE)?|Chapter)\s*[.:-]?\s*\d+(?:\.\d+)?(?=$|\s|[:：-]))/i,'').replace(/^[\s·:：-]+/,'');
+ const rest=sourceEpisodeTitle(normalized);
  return rest?prefix+' · '+rest:prefix;
 }

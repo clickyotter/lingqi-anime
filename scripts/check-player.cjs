@@ -45,6 +45,49 @@ const legacyProps={...props,player:{...props.player,number:undefined,episode:'�
 watch=renderWatch(legacyProps);findButton(watch,'自动寻找其他源').props.onClick();assert.equal(actions.pop(),12,'legacy episode recovery must not restart EP 1');assert.equal(findButton(watch,'下一集').props.disabled,false);findButton(watch,'下一集').props.onClick();assert.equal(actions.pop(),13);
 watch=renderWatch(props);const searchNode=(node,label)=>{if(!node||typeof node!=='object')return;if(node.props?.['aria-label']===label)return node;for(const child of [node.props?.children].flat(Infinity)){const found=searchNode(child,label);if(found)return found;}};searchNode(watch,'定时暂停').props.onChange({target:{value:'episode'}});const beforeSleep=actions.length;find(watch,'TestPlayer').props.onEnded();assert.equal(actions.length,beforeSleep,'sleep after this episode wins over auto-next');
 console.log('PASS: reversed episode controls, cross-source next episode and autoplay, visible source errors');
+
+const {sourceSpecialLabel}=clientContext.exports;
+for(const label of ['OVA','ＯＶＡ','[OVA] 后日谈','（SP）后日谈','【OAD】后日谈','SP01','SP.25','OVA 1：后日谈','第 1 集 · OVA','特别篇','特別篇：后日谈','番外','番外篇01']){
+ assert.equal(sourceSpecialLabel(label),label,`Expected special label: ${label}`);
+}
+for(const label of ['SPY','SP_ordinary','SP-普通词','[SP-普通词]','[OVA 后日谈','(OVA] 后日谈','OVA故事','SP 1ordinary','番外世界','第01集：普通标题']){
+ assert.equal(sourceSpecialLabel(label),undefined,`Expected ordinary label: ${label}`);
+}
+console.log('PASS: special-label boundaries reject ordinary titles and preserve explicit source markers');
+
+// A source label distinguishes the special from the main episode even when
+// their existing playback numbers coincide.
+const first={name:'第01集',number:1,url:'https://example.com/1'};
+const ova={name:'OVA',url:'https://example.com/ova'};
+const officialTitle='开始与结束的序章';
+const titles=new Map([[1,officialTitle]]);
+for(const sourceEpisodes of [[first,{...ova,number:1}],[ova,first]]){
+ const selected=[];
+ const specialProps={...props,roads:[{name:'Main',episodes:sourceEpisodes}],episodes:[{id:1,sort:1,name:'Episode One',name_cn:officialTitle}],onPlay:episode=>selected.push(episode)};
+ const mainProps={...specialProps,player:{...props.player,episode:first.name,sourceUrl:first.url,number:1}};
+ const mainWatch=renderWatch(mainProps);
+ assert.equal(textOf(find(find(mainWatch,'main'),'h2')),officialTitle);
+ assert.equal(textOf(searchNode(mainWatch,'播放第 1 集 '+officialTitle)),'01'+officialTitle);
+ const ovaCard=searchNode(mainWatch,'播放 OVA');
+ assert.equal(ovaCard.props.title,'OVA');
+ assert.equal(textOf(ovaCard),'—OVA');
+ ovaCard.props.onClick();
+ const [playing]=selected;
+ assert.equal(playing.url,ova.url);
+ assert.equal(playing.number,1);
+
+ const ovaWatch=renderWatch({...specialProps,player:{...props.player,episode:playing.name,sourceUrl:playing.url,number:playing.number}});
+ assert.equal(searchNode(ovaWatch,'播放 OVA').props['aria-current'],'true');
+ assert.equal(textOf(find(find(ovaWatch,'header'),'p')),'OVA · 本站播放');
+ const main=find(ovaWatch,'main');
+ assert.equal(textOf(find(main,'h2')),'OVA');
+ assert.equal(find(main,'b'),undefined,'the special has no numbered episode stamp');
+ assert.equal(find(ovaWatch,'TestPlayer').props.episodeNumber,1);
+ assert.deepEqual(Array.from(clientContext.exports.visibleEpisodes(sourceEpisodes,officialTitle,false,titles),row=>row.episode.url),[first.url]);
+ assert.deepEqual(Array.from(clientContext.exports.visibleEpisodes(sourceEpisodes,'OVA',false,titles),row=>row.episode.url),[ova.url]);
+}
+console.log('PASS: explicit duplicate and missing numbers preserve special labels in episode cards, accessible names and current playback titles');
+
 // Deterministic media failures: run the actual player with controllable promises and timers.
 (async()=>{
  const source=ts.transpileModule(fs.readFileSync(root+'components/Player.tsx','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
