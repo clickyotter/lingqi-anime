@@ -1,58 +1,48 @@
-<div align="center">
-
-<img src="docs/assets/logo.png" alt="零柒番剧原创 07 播放图标" width="88" height="88" />
-
 # 零柒番剧 · Lingqi Anime
 
-**发现好故事，接着看下去。**
+[打开零柒番剧](https://lingqi-anime.tarokiki.chatgpt.site/) · [本地运行](#本地运行) · [部署指南](docs/architecture.md) · [English](README.en.md) · [GPL-3.0](LICENSE)
 
-浏览器里的动画索引、追番手账与私人放映室。
+![零柒番剧插画封面](docs/assets/readme-cover.jpg)
 
-**简体中文** · [English](README.en.md)
+从 Bangumi 找到新番，选一条能播放的线路，再从昨晚暂停的位置接着看。零柒番剧是受 Kazumi 启发的独立浏览器客户端，支持游客使用。
 
-**[在线体验 ↗](https://lingqi-anime.tarokiki.chatgpt.site)** · [功能](#功能一览) · [系统架构](#系统架构) · [本地运行](#本地运行) · [文档](#文档导航)
+## 从选片到续看
 
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-21665a?style=flat-square)](LICENSE)
-[![React 19](https://img.shields.io/badge/React-19-21665a?style=flat-square)](package.json)
-[![Cloudflare Workers](https://img.shields.io/badge/Runtime-Cloudflare_Workers-21665a?style=flat-square)](build/sites-worker.ts)
-[![D1 + IndexedDB](https://img.shields.io/badge/Storage-D1_%2B_IndexedDB-21665a?style=flat-square)](docs/architecture.md)
+1. 按片名搜索或浏览当季作品，打开详情页加入追番。
+2. 选择集数与片源。先看目录匹配，再确认这一集是否真的能起播。可以根据本机的起播记录切换来源。
+3. 从历史记录返回原进度。游客记录留在本机，邮箱账号可同步追番、播放进度、别名与弹幕偏好。
 
-</div>
+![真实首页，展示季度推荐与逐集续看](docs/assets/homepage.jpg)
 
-![零柒番剧品牌封面：墨绿与暖金的 07 图标、窗边夕景与胶片](docs/assets/readme-cover.jpg)
-
-零柒番剧是一款受 [Kazumi](https://github.com/Predidit/Kazumi) 启发的独立 Web 客户端。用 Bangumi 找到想看的作品，通过开放规则寻找片源，在本站完成播放、追番、逐集续看和离线收藏。
-
-无需安装客户端，游客也能浏览与播放；登录本站邮箱账号后，可跨设备同步个人记录。界面目前以简体中文为主，英文版项目说明见 [English README](README.en.md)。
-
-## 先来体验
-
-**网站地址：[https://lingqi-anime.tarokiki.chatgpt.site](https://lingqi-anime.tarokiki.chatgpt.site)**
-
-1. 在「发现」搜索片名，或切换季度看看热门作品。
-2. 打开番剧详情，选择集数和视频源；检测结果会区分目录匹配与实际起播。
-3. 加入追番、从观看记录续播，或在「今晚看什么」让片单替你做一次选择。
-
-<details>
-<summary><strong>展开首页实拍 · 季度推荐、搜索与继续观看</strong></summary>
-
-![零柒番剧线上首页：季度热门推荐与逐集继续观看](docs/assets/homepage.jpg)
-
-2026-11-14 线上页面实拍，使用游客测试记录。推荐与评分随 Bangumi 数据变化；番剧封面版权归各自权利人所有。上方窗边封面是品牌插画，与网站实拍分别展示。
-
-</details>
-
-## 功能一览
-
-| 想做什么 | 零柒可以帮你 |
+| 想做什么 | 对应能力 |
 | --- | --- |
-| **发现下一部动画** | 季度热门轮换、周放送时间表、Bangumi 评分、类型／年份／标签筛选、随机挑番与以图搜番。热门按收藏热度排序，评分来自 Bangumi。 |
-| **少花时间找片** | 关键词与别名搜索、搜索快捷语法、按番剧检测片源目录；结合本机近期起播成功率和耗时选源，检测时按钮保持原位，也可手动重新排序。 |
-| **舒服地看一集** | 站内 MP4／WebM／HLS 播放、逐集切换、倍速、手势、自定义快捷键、字幕、画中画、1–180 分钟定时暂停、低内存播放与播放诊断；可选 Anime4K WebGPU 超分辨率。 |
-| **接着上次看** | 追番状态、已放送待看集数汇总、逐集进度与跨源续播。游客数据留在本机；邮箱账号可将追番、记录、别名和弹幕偏好同步到 D1。 |
-| **一起看、一起聊** | 外部弹幕匹配与导入、弹幕屏蔽与偏好同步、本站弹幕发送／撤回、番剧与分集讨论；支持离线弹幕和按番剧回看检索历史。 |
-| **留给断网的晚上** | 浏览器原生下载、站内离线放映室、批量任务、MP4／HLS 分片续传、实际传输进度和容量面板。视频保存在用户设备，D1 不保存视频文件。 |
-| **掌握自己的规则** | 跟随 KazumiRules 有效索引同步全局规则，游客无需登录；支持自定义规则、规则测试、JSON 备份、分享搜索与截图候选管理。 |
+| 看得舒服 | HTML5 / HLS、字幕、倍速、画中画、快捷键、定时暂停和可选的 WebGPU 超分 |
+| 记住进度 | 逐集记录、跨源续播、已放送待看集数和追番状态 |
+| 留到离线看 | 原生下载或站内离线库，分片续传与本机容量检查。视频文件保存在设备上。 |
+| 管理来源与讨论 | KazumiRules 同步、自定义规则测试、JSON 备份、弹幕导入和分集讨论 |
+
+## 本地运行
+
+准备 **Node.js ≥ 22.13** 与 **pnpm 11.25.0**，然后执行：
+
+```sh
+git clone https://github.com/clickyotter/lingqi-anime.git
+cd lingqi-anime
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+普通本地开发默认使用 `http://localhost:5173`，以终端输出为准。完整账户与播放功能还需要本地 D1 迁移和运行时密钥；生产部署需绑定你自己的 Site 与数据库，具体步骤见 [开发与部署](docs/architecture.md#development-and-deployment)。
+
+常用验证：
+
+```sh
+node scripts/check-web.mjs
+node scripts/check-player.cjs
+node scripts/check-source-order.cjs
+pnpm exec tsc --noEmit
+pnpm build
+```
 
 ## 系统架构
 
@@ -91,29 +81,6 @@ flowchart TB
 
 详细数据流、部署配置和安全边界见 [架构与部署说明](docs/architecture.md)。
 
-## 本地运行
-
-准备 **Node.js ≥ 22.13** 与 **pnpm 11.25.0**，然后执行：
-
-```sh
-git clone https://github.com/FlashPoint007/lingqi-anime.git
-cd lingqi-anime
-pnpm install --frozen-lockfile
-pnpm dev
-```
-
-普通本地开发默认使用 `http://localhost:5173`，以终端输出为准。完整账户与播放功能还需要本地 D1 迁移和运行时密钥；生产部署需绑定你自己的 Site 与数据库，具体步骤见 [开发与部署](docs/architecture.md#development-and-deployment)。
-
-常用验证：
-
-```sh
-node scripts/check-web.mjs
-node scripts/check-player.cjs
-node scripts/check-source-order.cjs
-pnpm exec tsc --noEmit
-pnpm build
-```
-
 ## 使用边界
 
 片源检测中的「有分集」表示找到了目录，不等于每集都能播放。第三方站点可能超时、要求人工验证或调整接口；本站不会绕过验证码或 DRM。原生下载与站内离线库是两种不同方式，支持的格式、续传与页面关闭后的行为见 [离线说明](docs/resume-share-and-personal-tools.md)。
@@ -139,4 +106,4 @@ WebGPU、Cast、AirPlay 与画中画依赖浏览器及设备。弹弹play 需要
 
 元数据与评分来自 [Bangumi](https://bgm.tv)；番剧封面与相关内容版权归各自权利人所有。Anime4K-WebGPU 使用 MIT 许可，hls.js 使用 Apache-2.0 许可；其他依赖与分发素材保留各自许可。新图标与 README 插画为本项目制作，设计说明见 [品牌素材](docs/assets/README.md)。
 
-发现问题或想提出功能建议？欢迎 [提交 Issue](https://github.com/FlashPoint007/lingqi-anime/issues)。反馈播放问题时请提供作品、集数、片源和错误提示，勿附带账号凭证或签名媒体链接。
+发现问题或想提出功能建议？欢迎 [提交 Issue](https://github.com/clickyotter/lingqi-anime/issues)。反馈播放问题时请提供作品、集数、片源和错误提示，勿附带账号凭证或签名媒体链接。
