@@ -19,8 +19,8 @@ const groups=(items:any[])=>Array.from({length:7},(_,i)=>({weekday:{id:i+1},item
  const date=premiereDate(s);if(!date)return false;
  return (new Date(date+'T12:00:00Z').getUTCDay()+6)%7===i;
 })}));
-export async function seasonCatalog(params:URLSearchParams,upstream:Upstream){
- const now=currentSeason(),year=Number(params.get('year')||now.year),quarter=Number(params.get('quarter')||now.quarter);
+export async function seasonCatalog(params:URLSearchParams,upstream:Upstream,now=currentSeason()){
+ const year=Number(params.get('year')||now.year),quarter=Number(params.get('quarter')||now.quarter);
  const range=seasonRange(year,quarter);
  const signal=AbortSignal.timeout(35000);
  const services=new AbortController();

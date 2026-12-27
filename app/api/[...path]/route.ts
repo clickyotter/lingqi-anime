@@ -56,9 +56,26 @@ export async function GET(req:Request) {
    }
    let params=new URLSearchParams();for(const key of ['mode','year','quarter','q','literal','tag','cat','page','offset',...searchFilterKeys])if(u.searchParams.has(key))params.set(key,u.searchParams.get(key)!);params.sort();
    try{params=shortcutSearchParams(params);parseSearchFilters(params);}catch(e){return json({error:e instanceof Error?e.message:'筛选条件无效'},400);}
-   // Include the current quarter so a weekly cache cannot survive into an archive.
-   const season=u.searchParams.get('mode')==='calendar'?currentSeason():null;
-   return await cachedJson('catalog',(season?'calendar-v5:'+season.year+':'+season.quarter+':':'browse-v6:')+params.toString(),()=>u.searchParams.get('mode')==='calendar'?seasonCatalog(u.searchParams,upstream):browseCatalog(u.searchParams,upstream),{background:true,timeout:u.searchParams.get('mode')==='calendar'?40000:16000,ttl:u.searchParams.get('mode')==='calendar'?3600000:300000,stale:u.searchParams.get('mode')==='calendar'?7*86400000:86400000,refresh:u.searchParams.get('refresh')==='1'});
+   // Use one Shanghai season for the key and the feed basis. A deferred
+   // weekly load crossing midnight cannot be attributed to the old quarter.
+   if(u.searchParams.get('mode')==='calendar'){
+    for(let attempt=0;attempt<2;attempt++){
+     const season=currentSeason();
+     const sameSeason=()=>{const current=currentSeason();return current.year===season.year&&current.quarter===season.quarter;};
+     const changed=()=>new Error('放送季度已切换，请重试');
+     try{
+      const response=await cachedJson('catalog','calendar-v5:'+season.year+':'+season.quarter+':'+params.toString(),async()=>{
+       if(!sameSeason())throw changed();
+       const data=await seasonCatalog(u.searchParams,upstream,season);
+       if(!sameSeason())throw changed();
+       return data;
+      },{background:true,timeout:40000,ttl:3600000,stale:7*86400000,refresh:u.searchParams.get('refresh')==='1'});
+      if(sameSeason())return response;
+     }catch(error){if(sameSeason())throw error;}
+    }
+    throw new Error('放送季度已切换，请重试');
+   }
+   return await cachedJson('catalog','browse-v6:'+params.toString(),()=>browseCatalog(u.searchParams,upstream),{background:true,timeout:16000,ttl:300000,stale:86400000,refresh:u.searchParams.get('refresh')==='1'});
   }
   if(kind==='people'){const id=u.searchParams.get('id')||'';if(!/^\d{1,10}$/.test(id))return json({error:'无效条目 ID'},400);return await cachedJson('people','v2:'+id,()=>loadSubjectPeople(id,upstream),{background:true,ttl:21600000,stale:86400000,refresh:u.searchParams.get('refresh')==='1'});}
   if(kind==='subject'||kind==='episodes'||kind==='related') {
